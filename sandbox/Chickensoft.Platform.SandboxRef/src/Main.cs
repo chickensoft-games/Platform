@@ -22,6 +22,11 @@ public partial class Main : Control
     GD.Print($"Display Scale Factor: {scaleFactor}");
     GD.Print($"   Native Resolution: {nativeResolution}");
 
+    foreach (var output in VideoOutputs.EnumerateVideoOutputs())
+    {
+      GD.Print($"Video Output: {output}");
+    }
+
     QueueRedraw();
   }
 }

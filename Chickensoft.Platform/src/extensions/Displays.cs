@@ -48,15 +48,22 @@ public sealed partial class Displays : RefCounted
   }
 
   /// <summary>
-  /// Finds the native resolution of the screen that the given window is on using
-  /// platform-specific API's on macOS and Windows.
+  /// Finds the screen's native pixel dimensions in its current orientation.
   /// </summary>
   /// <param name="window">Godot window.</param>
-  /// <returns>Native resolution on macOS or Windows.</returns>
+  /// <returns>Native resolution on macOS, Windows, or Linux.</returns>
 #if GDEXTENSION
   [BindMethod]
 #endif
   public Vector2I GetNativeResolution(Window window)
+  {
+    var logical = DisplayServer.Singleton.ScreenGetSize(window.CurrentScreen);
+    return GetNativeResolutionWithNormalizedOrientation(
+      GetNativeMode(window, logical), logical
+    );
+  }
+
+  private static Vector2I GetNativeMode(Window window, Vector2I logical)
   {
     var id = window.GetWindowId();
 
@@ -77,11 +84,11 @@ public sealed partial class Displays : RefCounted
       return GetLinuxVideoOutputResult(
         window,
         output => output.NativeResolution,
-        DisplayServer.Singleton.ScreenGetSize(window.CurrentScreen)
+        logical
       );
     }
 
-    return DisplayServer.Singleton.ScreenGetSize(window.CurrentScreen);
+    return logical;
   }
 
   private static float GetDisplayScaleFactorMacOS(Window window)
@@ -159,6 +166,17 @@ public sealed partial class Displays : RefCounted
     return selector(output);
   }
 
+  // Normalizes the orientation of the native resolution with respect to the
+  // orientation of the logical resolution.
+  private static Vector2I GetNativeResolutionWithNormalizedOrientation
+  (
+    Vector2I native, Vector2I logical
+  ) => (native.X > native.Y && logical.X < logical.Y) ||
+    (native.X < native.Y && logical.X > logical.Y)
+      ? new Vector2I(native.Y, native.X)
+      : native;
+
   private static float ComputeScaleFactor(Vector2I logical, Vector2I native) =>
-    (float)logical.Y / native.Y;
+    (float)logical.Y /
+      GetNativeResolutionWithNormalizedOrientation(native, logical).Y;
 }
