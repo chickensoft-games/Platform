@@ -259,6 +259,9 @@ jobs:
 
   create-release:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     needs:
       # - consolidate-artifacts
       - build-for-nuget
@@ -340,8 +343,14 @@ jobs:
           # Use the .NET SDK from global.json in the root of the repository.
           global-json-file: global.json
 
+      - name: 🔑 Log in to Nuget
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: joannabanana
+
       - name: 🛜 Publish Nuget Package
         run: |
           dotnet nuget push "${{ steps.package-path.outputs.package }}" \
-            --api-key "${{ secrets.NUGET_API_KEY }}" \
+            --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
             --source "https://api.nuget.org/v3/index.json" --skip-duplicate
